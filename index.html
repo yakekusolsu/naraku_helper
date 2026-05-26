@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>奈落鯖 ヘルパー採用フォーム - Discord Style</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Playfair, Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        discord: {
+                            brand: '#5865F2',         // Blurple
+                            brandHover: '#4752C4',
+                            primary: '#313338',       // メインチャット背景
+                            secondary: '#2b2d31',     // チャンネルリスト・設定メニュー背景
+                            tertiary: '#1e1f22',      // サーバーリスト・入力欄背景
+                            accent: '#35363c',        // ホバー・クリック時背景
+                            textNormal: '#dbdee1',    // メイン文字
+                            textMuted: '#949ba4',     // サブ文字（薄い）
+                            textLink: '#00a8fc',      // リンク色
+                            green: '#248046',         // 成功・保存ボタン
+                            greenHover: '#1a6535',
+                            red: '#da373c',           // 危険・エラー
+                            redHover: '#a92b2f',
+                            yellow: '#f0b232',        // 警告
+                            border: '#3f4147'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* スムーズなスクロールバー（Discordスタイル） */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2e3035;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1a1b1e;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #111214;
+        }
+
+        /* 奈落をイメージした超微細な揺らめき背景（Discordのダークモードに溶け込む深淵パーティクル） */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.15; /* DiscordのUIを邪魔しないように超極薄に設定 */
+        }
+
+        /* 入力エリアのDiscord仕様フォーカスアニメーション */
+        .discord-input {
+            background-color: #1e1f22;
+            border: 1px solid transparent;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .discord-input:focus {
+            border-color: #5865F2;
+            outline: none;
+        }
+
+        /* ステップ切替時のフェード効果 */
+        .step-content {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .step-hidden {
+            display: none;
+            opacity: 0;
+            transform: translateY(4px);
+        }
+
+        /* Discordのアクティブサーバーインジケーター（丸から角丸四角への変化） */
+        .server-icon-container:hover .server-indicator {
+            height: 20px;
+        }
+        .server-icon-container.active .server-indicator {
+            height: 40px;
+        }
+    </style>
+</head>
+<body class="bg-discord-primary text-discord-textNormal h-[100dvh] min-h-[100dvh] font-sans overflow-hidden flex flex-col">
+
+    <!-- 奈落深淵の極薄Canvas背景 -->
+    <canvas id="bg-canvas"></canvas>
+
+    <script>
+        // 管理者様のWebhook URLをここに固定しました
+        const DEFAULT_WEBHOOK_URL = "https://discord.com/api/webhooks/1508672388055699580/9zoW2Kzymsy4ohqSubHpbZPqcuaYe_-h1nAcX1cblsoJ4qOgAI1tKvnTk1eR0HA5hAUv"; 
+    </script>
+
+    <!-- Discord風アプリメインフレーム -->
+    <div class="flex flex-1 w-full h-full overflow-hidden z-10">
+
+        <!-- 1. 左端：Discord風サーバーリストバー (デスクトップ専用) -->
+        <aside class="w-[72px] bg-discord-tertiary flex flex-col items-center py-3 space-y-2 flex-shrink-0 hidden md:flex">
+            <!-- Discord Home Icon (ダミー) -->
+            <div class="relative group cursor-pointer flex items-center justify-center w-12 h-12 rounded-[24px] bg-discord-primary text-discord-textNormal hover:rounded-[16px] hover:bg-discord-brand hover:text-white transition-all duration-200">
+                <i class="fa-brands fa-discord text-xl"></i>
+                <div class="absolute left-14 px-2 py-1 bg-black text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
+                    ダイレクトメッセージ
+                </div>
+            </div>
+            
+            <div class="w-8 h-[2px] bg-discord-accent rounded-full my-1"></div>
+
+            <!-- 奈落鯖アイコン (アクティブ状態) -->
+            <div class="relative group cursor-pointer flex items-center justify-center w-12 h-12 rounded-[16px] bg-discord-brand text-white transition-all duration-200 server-icon-container active">
+                <!-- 左側のアクティブインジケーター -->
+                <div class="server-indicator absolute left-[-12px] w-2 bg-white rounded-r-md transition-all duration-200"></div>
+                <span class="text-sm font-bold tracking-wider">奈落</span>
+                <div class="absolute left-14 px-2 py-1 bg-black text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
+                    奈落鯖 / NARAKU
+                </div>
+            </div>
+
+            <!-- ダミーサーバー追加ボタン -->
+            <div class="relative group cursor-pointer flex items-center justify-center w-12 h-12 rounded-[24px] bg-discord-primary text-emerald-500 hover:rounded-[16px] hover:bg-emerald-500 hover:text-white transition-all duration-200">
+                <i class="fa-solid fa-plus text-lg"></i>
+            </div>
+        </aside>
+
+        <!-- 2. 中央左：設定サイドバー風ステップメニュー (デスクトップ時は表示、モバイル時はヘッダーに統合) -->
+        <aside class="w-[240px] bg-discord-secondary flex flex-col flex-shrink-0 border-r border-discord-tertiary/20 hidden lg:flex">
+            <div class="p-4 border-b border-discord-tertiary/40 flex items-center justify-between shadow-sm">
+                <div class="flex items-center space-x-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse"></span>
+                    <span class="font-bold text-sm text-white tracking-wide">奈落鯖ヘルパー採用</span>
+                </div>
+                <span class="text-[9px] bg-discord-accent px-1.5 py-0.5 rounded text-discord-textMuted uppercase font-bold">PORTAL</span>
+            </div>
+
+            <!-- ユーザー設定風ステップリスト -->
+            <nav class="flex-1 p-3 space-y-0.5 overflow-y-auto">
+                <div class="text-[11px] font-bold text-discord-textMuted px-2 py-1 uppercase tracking-wider mb-1">応募ステップ</div>
+                
+                <button onclick="goToStep(1)" id="side-step-1" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-discord-textMuted hover:bg-discord-accent hover:text-discord-textNormal transition text-left font-medium active bg-discord-accent text-white">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-id-card w-4 text-center"></i> 1. 基本情報</span>
+                    <span id="side-check-1" class="text-emerald-500 text-xs hidden"><i class="fa-solid fa-check"></i></span>
+                </button>
+                
+                <button onclick="goToStep(2)" id="side-step-2" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-discord-textMuted hover:bg-discord-accent hover:text-discord-textNormal transition text-left font-medium">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-heart w-4 text-center"></i> 2. 志望動機</span>
+                    <span id="side-check-2" class="text-emerald-500 text-xs hidden"><i class="fa-solid fa-check"></i></span>
+                </button>
+
+                <button onclick="goToStep(3)" id="side-step-3" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-discord-textMuted hover:bg-discord-accent hover:text-discord-textNormal transition text-left font-medium">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-screwdriver-wrench w-4 text-center"></i> 3. 経験・スキル</span>
+                    <span id="side-check-3" class="text-emerald-500 text-xs hidden"><i class="fa-solid fa-check"></i></span>
+                </button>
+
+                <button onclick="goToStep(4)" id="side-step-4" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-discord-textMuted hover:bg-discord-accent hover:text-discord-textNormal transition text-left font-medium">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-scale-balanced w-4 text-center"></i> 4. 判断力・性格</span>
+                    <span id="side-check-4" class="text-emerald-500 text-xs hidden"><i class="fa-solid fa-check"></i></span>
+                </button>
+
+                <button onclick="goToStep(5)" id="side-step-5" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-discord-textMuted hover:bg-discord-accent hover:text-discord-textNormal transition text-left font-medium">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-masks-theater w-4 text-center"></i> 5. 状況対応</span>
+                    <span id="side-check-5" class="text-emerald-500 text-xs hidden"><i class="fa-solid fa-check"></i></span>
+                </button>
+
+                <div class="h-[1px] bg-discord-border/50 my-2"></div>
+
+                <div class="text-[11px] font-bold text-discord-textMuted px-2 py-1 uppercase tracking-wider mb-1">送信手続き</div>
+
+                <button onclick="goToStep(6)" id="side-step-6" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-discord-textMuted hover:bg-discord-accent hover:text-discord-textNormal transition text-left font-medium">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-paper-plane w-4 text-center"></i> 6. 最終確認・送信</span>
+                </button>
+            </nav>
+
+            <!-- ユーザープロフィール風下部バー -->
+            <div class="p-2 bg-[#232428] flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="relative">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-900 to-indigo-600 flex items-center justify-center border border-purple-500/30">
+                            <i class="fa-solid fa-skull text-xs text-fuchsia-300"></i>
+                        </div>
+                        <div class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#232428]" title="オンライン"></div>
+                    </div>
+                    <div class="text-[11px]">
+                        <p class="font-bold text-white leading-tight">奈落鯖ヘルパー募集</p>
+                        <p class="text-discord-textMuted leading-tight">現在受付中</p>
+                    </div>
+                </div>
+                <button id="btn-sound" class="w-7 h-7 rounded hover:bg-discord-accent flex items-center justify-center text-discord-textMuted hover:text-white transition" title="効果音切替">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-xs"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- 3. 右側：メインチャットエリア / フォーム内容 -->
+        <section class="flex-1 flex flex-col bg-discord-primary relative overflow-hidden min-h-0">
+            
+            <!-- チャンネル風トップバー -->
+            <header class="h-12 border-b border-discord-tertiary/60 px-4 flex items-center justify-between bg-discord-primary shadow-sm flex-shrink-0 z-20">
+                <div class="flex items-center space-x-3">
+                    <span class="text-discord-textMuted text-lg font-bold">#</span>
+                    <h2 class="font-bold text-sm text-white">奈落鯖-ヘルパー採用応募フォーム</h2>
+                    <span class="hidden md:inline-block text-[11px] text-discord-textMuted border-l border-discord-border pl-3">
+                        深淵の底から秩序を支える、熱意ある応募者を歓迎します。
+                    </span>
+                </div>
+                
+                <!-- ヘッダー右側コントロール -->
+                <div class="flex items-center space-x-3">
+                    <div id="save-indicator" class="text-xs text-emerald-400 flex items-center space-x-1 opacity-0 transition-opacity duration-300">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span class="font-medium">自動保存完了</span>
+                    </div>
+
+                    <!-- モバイル用ステップ選択アコーディオン (大画面では非表示) -->
+                    <div class="lg:hidden relative">
+                        <select id="mobile-step-select" onchange="goToStep(parseInt(this.value))" class="bg-discord-secondary text-xs text-discord-textNormal px-2 py-1 rounded border border-discord-border cursor-pointer">
+                            <option value="1">1. 基本情報</option>
+                            <option value="2">2. 志望動機</option>
+                            <option value="3">3. 経験・スキル</option>
+                            <option value="4">4. 判断力・性格</option>
+                            <option value="5">5. 状況対応</option>
+                            <option value="6">6. 確認・送信</option>
+                        </select>
+                    </div>
+
+                    <!-- Discordの「ESC」ボタンを模したクリアボタン -->
+                    <button type="button" onclick="clearDraft()" class="flex flex-col items-center group" title="入力を最初からやり直す">
+                        <div class="w-7 h-7 rounded-full border-2 border-discord-textMuted text-discord-textMuted group-hover:border-discord-red group-hover:bg-discord-red group-hover:text-white flex items-center justify-center transition-all duration-150">
+                            <i class="fa-solid fa-xmark text-xs font-bold"></i>
+                        </div>
+                        <span class="text-[9px] text-discord-textMuted group-hover:text-discord-red mt-0.5 font-bold">ESC</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- フォームメインコンテナ -->
+            <form id="application-form" class="flex-1 p-4 md:p-8 overflow-y-auto relative min-h-0 z-10" onsubmit="event.preventDefault();">
+                
+                <div class="max-w-2xl mx-auto space-y-6 pb-6">
+
+                    <!-- Discord公式ウェルカム風バナー -->
+                    <div class="bg-discord-secondary/40 border border-discord-border/50 rounded-lg p-5 flex items-start space-x-4">
+                        <div class="w-12 h-12 rounded-full bg-[#5865F2]/10 border border-[#5865F2]/30 flex items-center justify-center text-[#5865F2] flex-shrink-0 shadow-sm">
+                            <i class="fa-solid fa-circle-info text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-base">奈落鯖採用ポータルへようこそ！</h3>
+                            <p class="text-xs text-discord-textMuted mt-1 leading-relaxed">
+                                このフォームは、奈落鯖のコミュニティ運営を手助けする「ヘルパー」を目指す方のための応募シートです。<br>
+                                入力内容はリアルタイムで自動保存（ローカルストレージ）されますので、途中でブラウザを閉じても大丈夫です。
+                            </p>
+                            <div class="mt-3 flex items-center gap-3 text-[10px] text-discord-textMuted font-bold uppercase flex-wrap">
+                                <span class="bg-[#1e1f22] px-2 py-0.5 rounded border border-discord-border/60"><i class="fa-solid fa-clock mr-1"></i> 所要時間: 約10〜15分</span>
+                                <span class="bg-[#1e1f22] px-2 py-0.5 rounded border border-discord-border/60 text-emerald-400"><i class="fa-solid fa-shield mr-1"></i> 自動保存有効</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================
+                         STEP 1: 基本情報
+                         ========================================== -->
+                    <div id="step-section-1" class="step-content space-y-5">
+                        <div class="border-b border-discord-border/50 pb-3">
+                            <h3 class="text-lg font-bold text-white">1. 基本情報</h3>
+                            <p class="text-xs text-discord-textMuted">あなたについてDiscord公式ライクに入力してください。</p>
+                        </div>
+
+                        <!-- Discord ID -->
+                        <div class="space-y-1.5">
+                            <label for="discord_id" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Discordユーザー名 <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-discord-textMuted">
+                                    <i class="fa-brands fa-discord"></i>
+                                </span>
+                                <input type="text" id="discord_id" name="discord_id" placeholder="例: naraku_member" required
+                                       class="discord-input w-full pl-10 pr-4 py-2.5 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary">
+                            </div>
+                            <p class="text-[10px] text-discord-textMuted">最新のDiscordユーザー名（@から始まる英数字）を正確に入力してください。</p>
+                        </div>
+
+                        <!-- Minecraft ID -->
+                        <div class="space-y-1.5">
+                            <label for="mc_id" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Minecraft ID (MCID) <span class="text-discord-textMuted text-[10px]">(省略可能)</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-discord-textMuted">
+                                    <i class="fa-solid fa-cube"></i>
+                                </span>
+                                <input type="text" id="mc_id" name="mc_id" placeholder="例: NarakuSaba_Player"
+                                       class="discord-input w-full pl-10 pr-4 py-2.5 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary">
+                            </div>
+                            <p class="text-[10px] text-discord-textMuted">マイクラサーバー連携を希望される場合は正確に入力してください。</p>
+                        </div>
+
+                        <!-- 立場と稼働時間 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label for="user_status" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                    現在のあなたの立場 <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                                </label>
+                                <div class="relative">
+                                    <select id="user_status" name="user_status" required
+                                            class="discord-input w-full pl-3 pr-10 py-2.5 rounded text-sm text-discord-textNormal bg-discord-tertiary appearance-none cursor-pointer">
+                                        <option value="" disabled selected>選択してください</option>
+                                        <option value="小学生・中学生">小学生・中学生</option>
+                                        <option value="高校生">高校生</option>
+                                        <option value="大学・専門学生">大学・専門学生</option>
+                                        <option value="社会人">社会人</option>
+                                        <option value="その他">その他</option>
+                                    </select>
+                                    <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-discord-textMuted pointer-events-none">
+                                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="active_hours" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                    1日あたりの平均稼働時間 <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                                </label>
+                                <div class="relative">
+                                    <select id="active_hours" name="active_hours" required
+                                            class="discord-input w-full pl-3 pr-10 py-2.5 rounded text-sm text-discord-textNormal bg-discord-tertiary appearance-none cursor-pointer">
+                                        <option value="" disabled selected>選択してください</option>
+                                        <option value="1時間未満">1時間未満</option>
+                                        <option value="1〜2時間">1〜2時間</option>
+                                        <option value="2〜4時間">2〜4時間</option>
+                                        <option value="4〜6時間">4〜6時間</option>
+                                        <option value="6時間以上">6時間以上</option>
+                                    </select>
+                                    <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-discord-textMuted pointer-events-none">
+                                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 活動可能な主な時間帯 -->
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                活動可能な主な時間帯 <span class="text-discord-red text-[10px] font-bold">*複数選択可能</span>
+                            </label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <label class="flex items-center space-x-2 bg-discord-tertiary hover:bg-[#35363c] px-3 py-2.5 rounded cursor-pointer transition select-none">
+                                    <input type="checkbox" name="time_slot" value="朝 (6:00〜12:00)" class="accent-discord-brand w-4 h-4 rounded">
+                                    <span class="text-xs text-discord-textNormal font-medium">朝 (6-12時)</span>
+                                </label>
+                                <label class="flex items-center space-x-2 bg-discord-tertiary hover:bg-[#35363c] px-3 py-2.5 rounded cursor-pointer transition select-none">
+                                    <input type="checkbox" name="time_slot" value="昼 (12:00〜17:00)" class="accent-discord-brand w-4 h-4 rounded">
+                                    <span class="text-xs text-discord-textNormal font-medium">昼 (12-17時)</span>
+                                </label>
+                                <label class="flex items-center space-x-2 bg-discord-tertiary hover:bg-[#35363c] px-3 py-2.5 rounded cursor-pointer transition select-none">
+                                    <input type="checkbox" name="time_slot" value="夜 (17:00〜24:00)" class="accent-discord-brand w-4 h-4 rounded">
+                                    <span class="text-xs text-discord-textNormal font-medium">夜 (17-24時)</span>
+                                </label>
+                                <label class="flex items-center space-x-2 bg-discord-tertiary hover:bg-[#35363c] px-3 py-2.5 rounded cursor-pointer transition select-none">
+                                    <input type="checkbox" name="time_slot" value="深夜 (24:00〜翌6:00)" class="accent-discord-brand w-4 h-4 rounded">
+                                    <span class="text-xs text-discord-textNormal font-medium">深夜 (24-6時)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==========================================
+                         STEP 2: 志望動機
+                         ========================================== -->
+                    <div id="step-section-2" class="step-content step-hidden space-y-5">
+                        <div class="border-b border-discord-border/50 pb-3">
+                            <h3 class="text-lg font-bold text-white">2. 志望動機について</h3>
+                            <p class="text-xs text-discord-textMuted">奈落鯖に対するあなたの想いやビジョンをお聞かせください。</p>
+                        </div>
+
+                        <!-- 質問1 -->
+                        <div class="space-y-1.5">
+                            <label for="q_motive" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q1. 奈落鯖のヘルパーになりたいと思った理由を教えてください。 <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_motive" name="q_motive" rows="4" required placeholder="例: 奈落鯖が非常に居心地良く、他のプレイヤーのためにコミュニティ貢献をしたいと考え志望しました..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_motive">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問2 -->
+                        <div class="space-y-1.5">
+                            <label for="q_impression" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q2. 奈落鯖を今まで使ってみて、どんな印象を持ちましたか？（良い点・改善してほしい点も） <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_impression" name="q_impression" rows="4" required placeholder="例: チャンネル設計が美しく治安が良い一方で、ピーク時のサポート対応が間に合っていないと感じました..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_impression">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問3 -->
+                        <div class="space-y-1.5">
+                            <label for="q_strength" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q3. ヘルパーとして一番やりたいこと（または得意だと思うこと）は何ですか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_strength" name="q_strength" rows="4" required placeholder="例: 新規さんが戸惑うことなく馴染めるよう、丁寧なチュートリアル案内やチャットサポートを得意としています..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_strength">0</span> 文字</span>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==========================================
+                         STEP 3: 経験・スキル
+                         ========================================== -->
+                    <div id="step-section-3" class="step-content step-hidden space-y-5">
+                        <div class="border-b border-discord-border/50 pb-3">
+                            <h3 class="text-lg font-bold text-white">3. 経験・スキルについて</h3>
+                            <p class="text-xs text-discord-textMuted">過去の活動実績やスタッフとしての基礎知識をお聞きします。</p>
+                        </div>
+
+                        <!-- 質問4 -->
+                        <div class="space-y-1.5">
+                            <label for="q_experience" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q4. 今までにDiscordでスタッフ（モデレーター・ヘルパーなど）をやったことはありますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_experience" name="q_experience" rows="3" required placeholder="例: 100人規模のコミュニティで半年間モデレーターを担当。Botの管理や荒らし対応ガイドラインの運用を行っていました..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_experience">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問5 -->
+                        <div class="space-y-1.5">
+                            <label for="q_trouble" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q5. 過去にサーバーでトラブルや揉め事があったとき、どう対応しましたか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_trouble" name="q_trouble" rows="4" required placeholder="例: 口論になった当事者を個別にスレッドへ誘導し、ルールに基づき客観的に中立の立場で仲裁しました..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_trouble">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問6 -->
+                        <div class="space-y-1.5">
+                            <label for="q_spam" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q6. 荒らしやスパム、迷惑行為を見つけたらどうしますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_spam" name="q_spam" rows="4" required placeholder="例: ログをスクリーンショット等で即時保存。直後にスパマーを一時的タイムアウト処分にし、権限を持つ上級スタッフへ報告しました..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_spam">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問7 -->
+                        <div class="space-y-1.5">
+                            <label for="q_newcomer" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q7. 新規さんが入ってきたときに、どんな声かけをしますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_newcomer" name="q_newcomer" rows="3" required placeholder="例: 「奈落鯖へようこそ！〇〇さん！何か分からないことがあれば気軽にお尋ねくださいね！」など..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_newcomer">0</span> 文字</span>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==========================================
+                         STEP 4: 判断力・性格
+                         ========================================== -->
+                    <div id="step-section-4" class="step-content step-hidden space-y-5">
+                        <div class="border-b border-discord-border/50 pb-3">
+                            <h3 class="text-lg font-bold text-white">4. 判断力・性格について</h3>
+                            <p class="text-xs text-discord-textMuted">中立の視点や、運営チームの一員としての心構えを測ります。</p>
+                        </div>
+
+                        <!-- 質問8 -->
+                        <div class="space-y-1.5">
+                            <label for="q_friend" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q8. 友達がルール違反をしていた場合、どうしますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_friend" name="q_friend" rows="3" required placeholder="例: 私情を完全に排除し、ルール違反者として公平に警告措置を行います。客観性を保つため、他スタッフに処理をバトンタッチします..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_friend">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問9 -->
+                        <div class="space-y-1.5">
+                            <label for="q_neutral" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q9. 「ヘルパーは中立であるべき」についてどう思いますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_neutral" name="q_neutral" rows="3" required placeholder="例: 運営に贔屓があれば、ユーザーの信頼が完全に崩壊します。そのため、感情論ではなく規約のみに基づく判断が極めて重要だと考えます..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_neutral">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 質問10 -->
+                        <div class="space-y-1.5">
+                            <label for="q_ping" class="block text-xs font-bold text-discord-textMuted uppercase tracking-wider">
+                                Q10. 忙しい時間帯（夜中など）にPingが来ても対応できますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_ping" name="q_ping" rows="3" required placeholder="例: 起きている状態であれば深夜でも確認の上、即時一時措置を行います。睡眠中などやむを得ず離席している場合は、ステータスで伝達します..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_ping">0</span> 文字</span>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==========================================
+                         STEP 5: 状況対応 (ロールプレイング)
+                         ========================================== -->
+                    <div id="step-section-5" class="step-content step-hidden space-y-5">
+                        <div class="border-b border-discord-border/50 pb-3">
+                            <h3 class="text-lg font-bold text-white">5. 状況対応（ロールプレイング）</h3>
+                            <p class="text-xs text-discord-textMuted">実際のシチュエーションに応じた、あなたの判断と行動を説明してください。</p>
+                        </div>
+
+                        <!-- 状況質問A -->
+                        <div class="space-y-1.5">
+                            <div class="bg-discord-tertiary px-3 py-2 rounded border border-discord-border/60 flex items-center space-x-2">
+                                <span class="bg-[#5865F2] text-white text-[10px] px-1.5 py-0.5 rounded font-bold uppercase">Scenario A</span>
+                                <span class="text-xs text-discord-textNormal font-bold">連投荒らし行為の対応</span>
+                            </div>
+                            <label for="q_scenario_a" class="block text-sm font-medium text-discord-textNormal">
+                                状況質問A：新規さんが「このサーバーつまらない」と連投して荒らし始めたらどうしますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_scenario_a" name="q_scenario_a" rows="4" required placeholder="例: 荒らしアカウントによる深刻な被害防止を優先し、対象を即刻タイムアウト（ミュート）処理。チャットログの削除もしくはスクショ保存を行い運営幹部へ通知します..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_scenario_a">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 状況質問B -->
+                        <div class="space-y-1.5">
+                            <div class="bg-discord-tertiary px-3 py-2 rounded border border-discord-border/60 flex items-center space-x-2">
+                                <span class="bg-[#5865F2] text-white text-[10px] px-1.5 py-0.5 rounded font-bold uppercase">Scenario B</span>
+                                <span class="text-xs text-discord-textNormal font-bold">嫌がらせ相談への対応</span>
+                            </div>
+                            <label for="q_scenario_b" class="block text-sm font-medium text-discord-textNormal">
+                                状況質問B：メンバーが「◯◯が嫌がらせをしてくる」と相談に来ました。どう対応しますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_scenario_b" name="q_scenario_b" rows="4" required placeholder="例: 相談者の話を否定せず親身に聞きながら、まずチャットや画像等の証拠提示を求めます。加害者側のログも冷静に調査し中立の措置を下します..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_scenario_b">0</span> 文字</span>
+                            </div>
+                        </div>
+
+                        <!-- 状況質問C -->
+                        <div class="space-y-1.5">
+                            <div class="bg-discord-tertiary px-3 py-2 rounded border border-discord-border/60 flex items-center space-x-2">
+                                <span class="bg-[#5865F2] text-white text-[10px] px-1.5 py-0.5 rounded font-bold uppercase">Scenario C</span>
+                                <span class="text-xs text-discord-textNormal font-bold">同僚スタッフとの対立</span>
+                            </div>
+                            <label for="q_scenario_c" class="block text-sm font-medium text-discord-textNormal">
+                                状況質問C：他のヘルパーと意見が対立したとき、どうしますか？ <span class="text-discord-red text-[10px] font-bold">*必須</span>
+                            </label>
+                            <div class="relative">
+                                <textarea id="q_scenario_c" name="q_scenario_c" rows="4" required placeholder="例: 公開サーバーの雑談上ではなく、スタッフ会議用チャンネルにて論点を書き出し、理性的に相談。決着がつかない場合は上位管理者に最終判断を仰ぎます..."
+                                          class="discord-input w-full p-3 rounded text-sm text-discord-textNormal placeholder-[#6d6f78] bg-discord-tertiary resize-y"></textarea>
+                                <span class="absolute bottom-2.5 right-3 text-[10px] text-discord-textMuted bg-discord-primary px-1.5 py-0.5 rounded border border-discord-border/40 font-bold"><span id="char-count-q_scenario_c">0</span> 文字</span>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- ==========================================
+                         STEP 6: 確認・送信
+                         ========================================== -->
+                    <div id="step-section-6" class="step-content step-hidden space-y-5">
+                        <div class="border-b border-discord-border/50 pb-3">
+                            <h3 class="text-lg font-bold text-white">6. 最終確認と提出</h3>
+                            <p class="text-xs text-discord-textMuted">入力した内容が整形された状態で以下に出力されます。</p>
+                        </div>
+
+                        <div class="bg-[#2b2d31] border border-discord-border/60 rounded-md p-4 text-xs space-y-2 text-discord-textNormal">
+                            <p class="font-bold text-[#5865F2] flex items-center gap-1">
+                                <i class="fa-solid fa-triangle-exclamation"></i> 送信前の注意事項
+                            </p>
+                            <p class="leading-relaxed">
+                                このフォームは、**「コピーして手動で貼り付ける方法」**と、管理者用の**「Webhookを使用してDiscordチャンネルへ直接送信する方法」**の2つの方法で送信可能です。
+                            </p>
+                        </div>
+
+                        <!-- 出力プレビュー -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center text-xs font-bold text-discord-textMuted uppercase">
+                                <span><i class="fa-brands fa-markdown text-sky-400"></i> Discordマークダウンプレビュー</span>
+                                <span id="markdown-char-status" class="text-discord-green font-bold">合計: 0文字</span>
+                            </div>
+                            <textarea id="discord-output" rows="12" readonly
+                                      class="discord-input w-full p-3 rounded font-mono text-xs text-discord-textNormal bg-[#1e1f22] resize-none"
+                                      placeholder="ここに自動で完璧に整形されたマークダウン情報が出力されます..."></textarea>
+                        </div>
+
+                        <!-- Webhook折りたたみパネル -->
+                        <div class="border border-discord-border bg-[#2b2d31] rounded-md overflow-hidden">
+                            <button type="button" onclick="toggleWebhookConfig()" class="w-full px-4 py-3 bg-[#1e1f22]/50 hover:bg-discord-accent/40 flex justify-between items-center text-xs text-discord-textNormal font-bold transition">
+                                <span class="flex items-center gap-2"><i class="fa-solid fa-gears text-discord-textMuted"></i> Discord Webhook 送信設定（設定済み）</span>
+                                <i id="webhook-caret" class="fa-solid fa-chevron-down text-discord-textMuted"></i>
+                            </button>
+                            <div id="webhook-config-body" class="p-4 space-y-3 bg-[#232428] hidden border-t border-discord-border">
+                                <p class="text-[11px] text-discord-textMuted leading-relaxed">
+                                    管理者様の固定用Webhook URLが自動で読み込まれています。必要に応じて個別のテスト送信を行えます。
+                                </p>
+                                <div class="flex gap-2">
+                                    <input type="password" id="webhook-url-input" placeholder="https://discord.com/api/webhooks/..." 
+                                           class="discord-input flex-grow text-xs px-3 py-2 rounded bg-discord-tertiary text-discord-textNormal">
+                                    <button type="button" onclick="testWebhook()" class="px-3 py-2 bg-discord-accent hover:bg-discord-border rounded text-xs font-bold text-discord-textNormal transition">
+                                        テスト送信
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 最終アクションボタン -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                            <button type="button" onclick="copyToClipboard()"
+                                    class="flex items-center justify-center gap-2 py-3 px-4 bg-discord-brand hover:bg-discord-brandHover text-white text-sm font-bold rounded transition duration-150">
+                                <i class="fa-solid fa-copy"></i>
+                                <span>クリップボードにコピー (手動提出用)</span>
+                            </button>
+                            <button type="button" onclick="submitToDiscord()" id="submit-button"
+                                    class="flex items-center justify-center gap-2 py-3 px-4 bg-discord-green hover:bg-discord-greenHover text-white text-sm font-bold rounded transition duration-150">
+                                <i class="fa-brands fa-discord"></i>
+                                <span id="submit-text">Webhookで直接Discord送信</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </form>
+
+            <!-- Discord風下部コントロール保存バー -->
+            <footer class="h-16 bg-[#111214]/90 backdrop-blur-md border-t border-discord-border flex items-center justify-between px-4 md:px-8 flex-shrink-0 z-30">
+                <button type="button" id="btn-prev" onclick="changeStep(-1)"
+                        class="text-xs text-discord-textNormal hover:underline font-bold transition flex items-center gap-1 select-none cursor-pointer opacity-50 cursor-not-allowed disabled:pointer-events-none" disabled>
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i> 前の設定へ
+                </button>
+                
+                <!-- 大画面用ステップ進行ポインター -->
+                <div class="hidden sm:flex items-center space-x-2 text-[10px] text-discord-textMuted font-bold uppercase">
+                    <span>進捗:</span>
+                    <div class="flex space-x-1">
+                        <div id="progress-dot-1" class="w-6 h-1.5 rounded-sm bg-discord-brand transition-all duration-200"></div>
+                        <div id="progress-dot-2" class="w-4 h-1.5 rounded-sm bg-discord-border transition-all duration-200"></div>
+                        <div id="progress-dot-3" class="w-4 h-1.5 rounded-sm bg-discord-border transition-all duration-200"></div>
+                        <div id="progress-dot-4" class="w-4 h-1.5 rounded-sm bg-discord-border transition-all duration-200"></div>
+                        <div id="progress-dot-5" class="w-4 h-1.5 rounded-sm bg-discord-border transition-all duration-200"></div>
+                        <div id="progress-dot-6" class="w-4 h-1.5 rounded-sm bg-discord-border transition-all duration-200"></div>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-next" onclick="changeStep(1)"
+                        class="px-5 py-2 bg-discord-brand hover:bg-discord-brandHover text-white text-xs font-bold rounded shadow-sm transition duration-150 flex items-center gap-1 select-none cursor-pointer">
+                    <span>次へ進む</span> <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                </button>
+            </footer>
+
+        </section>
+
+    </div>
+
+    <!-- トースト通知コンテナ -->
+    <div id="toast-container" class="fixed bottom-20 right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+
+    <!-- JavaScript システム -->
+    <script>
+        // 音響システム (Web Audio API を用いた Discord風ピコピコシンセサウンド)
+        const soundEnabled = { val: true };
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled.val) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.05);
+                    gain.gain.setValueAtTime(0.04, now);
+                    gain.gain.linearRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(659.25, now); // E5
+                    osc.frequency.setValueAtTime(880, now + 0.07);  // A5
+                    osc.frequency.setValueAtTime(1318.51, now + 0.14); // E6
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.linearRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.setValueAtTime(220, now + 0.08);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.linearRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'transition') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(700, now + 0.12);
+                    gain.gain.setValueAtTime(0.03, now);
+                    gain.gain.linearRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                }
+            } catch (e) {
+                console.log("Audio Error: ", e);
+            }
+        }
+
+        // 音量コントロール切替
+        const btnSound = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('sound-icon');
+        btnSound.addEventListener('click', () => {
+            soundEnabled.val = !soundEnabled.val;
+            if (soundEnabled.val) {
+                soundIcon.className = 'fa-solid fa-volume-high text-xs';
+                btnSound.classList.remove('text-discord-red');
+                btnSound.classList.add('text-discord-textMuted');
+                playSound('click');
+            } else {
+                soundIcon.className = 'fa-solid fa-volume-xmark text-xs';
+                btnSound.classList.remove('text-discord-textMuted');
+                btnSound.classList.add('text-discord-red');
+            }
+        });
+
+        // 奈落深淵背景の Canvas アニメーション (Discordダークテーマに調和する低負荷設定)
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let width, height;
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 1.5 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.15;
+                this.speedY = -Math.random() * 0.25 - 0.05;
+                this.alpha = Math.random() * 0.4 + 0.1;
+                this.color = `rgba(167, 139, 250, ${this.alpha})`; // 奈落の紫
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.y < 0 || this.x < 0 || this.x > width) {
+                    this.reset();
+                    this.y = height + 5;
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            resizeCanvas();
+            particles = [];
+            const count = Math.floor((width * height) / 30000) + 15;
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+
+        // ==========================================
+        // コアステップロジック
+        // ==========================================
+        let currentStep = 1;
+        const totalSteps = 6;
+
+        function goToStep(step) {
+            if (step === currentStep) return;
+
+            // 次に進む場合はバリデーションを挟む
+            if (step > currentStep) {
+                let currentIsValid = validateCurrentStep();
+                if (!currentIsValid) {
+                    playSound('error');
+                    showToast('必須項目に入力漏れがあります。赤く表示された項目を確認してください。', 'error');
+                    return;
+                }
+                
+                // 1段階飛び越えて進むことは禁止する
+                if (step > currentStep + 1) {
+                    return;
+                }
+            }
+
+            playSound('transition');
+            document.getElementById(`step-section-${currentStep}`).classList.add('step-hidden');
+            document.getElementById(`step-section-${step}`).classList.remove('step-hidden');
+            
+            currentStep = step;
+            updateUIForStep();
+            
+            if (currentStep === 6) {
+                generateMarkdown();
+            }
+            
+            // フォームのスクロール位置を確実に一番上に戻す
+            document.getElementById('application-form').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function changeStep(direction) {
+            const nextStep = currentStep + direction;
+            if (nextStep >= 1 && nextStep <= totalSteps) {
+                goToStep(nextStep);
+            }
+        }
+
+        function updateUIForStep() {
+            // モバイル用セレクトボックス同期
+            document.getElementById('mobile-step-select').value = currentStep;
+
+            // フッターナビゲーションボタン制御
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+
+            if (currentStep === 1) {
+                btnPrev.disabled = true;
+                btnPrev.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                btnPrev.disabled = false;
+                btnPrev.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            if (currentStep === totalSteps) {
+                btnNext.innerHTML = '確認完了 <i class="fa-solid fa-check text-[10px]"></i>';
+                btnNext.classList.remove('bg-discord-brand', 'hover:bg-discord-brandHover');
+                btnNext.classList.add('bg-discord-green', 'hover:bg-discord-greenHover');
+            } else {
+                btnNext.innerHTML = '次へ進む <i class="fa-solid fa-chevron-right text-[9px]"></i>';
+                btnNext.classList.remove('bg-discord-green', 'hover:bg-discord-greenHover');
+                btnNext.classList.add('bg-discord-brand', 'hover:bg-discord-brandHover');
+            }
+
+            // サイドバーメニューと下部進捗バーの表示切替
+            for (let i = 1; i <= totalSteps; i++) {
+                const sidebarBtn = document.getElementById(`side-step-${i}`);
+                const dot = document.getElementById(`progress-dot-${i}`);
+
+                if (sidebarBtn) {
+                    if (i === currentStep) {
+                        sidebarBtn.classList.add('bg-discord-accent', 'text-white');
+                        sidebarBtn.classList.remove('text-discord-textMuted');
+                    } else {
+                        sidebarBtn.classList.remove('bg-discord-accent', 'text-white');
+                        sidebarBtn.classList.add('text-discord-textMuted');
+                    }
+                }
+
+                if (dot) {
+                    if (i === currentStep) {
+                        dot.className = "w-6 h-1.5 rounded-sm bg-discord-brand transition-all duration-200";
+                    } else if (i < currentStep) {
+                        dot.className = "w-4 h-1.5 rounded-sm bg-discord-green transition-all duration-200";
+                    } else {
+                        dot.className = "w-4 h-1.5 rounded-sm bg-discord-border transition-all duration-200";
+                    }
+                }
+            }
+        }
+
+        // 必須入力項目のバリデーション
+        function validateCurrentStep() {
+            const currentSection = document.getElementById(`step-section-${currentStep}`);
+            const requiredFields = currentSection.querySelectorAll('[required]');
+            let isValid = true;
+
+            requiredFields.forEach(field => {
+                if (field.type === 'checkbox') {
+                    const groupName = field.name;
+                    const checked = currentSection.querySelectorAll(`input[name="${groupName}"]:checked`);
+                    const parent = field.closest('.grid') || field.parentElement;
+                    if (checked.length === 0) {
+                        isValid = false;
+                        parent.classList.add('border', 'border-discord-red/40', 'bg-discord-red/5', 'p-2', 'rounded');
+                    } else {
+                        parent.classList.remove('border', 'border-discord-red/40', 'bg-discord-red/5', 'p-2', 'rounded');
+                    }
+                } else {
+                    if (!field.value.trim()) {
+                        isValid = false;
+                        field.classList.add('border-discord-red', 'bg-discord-red/5');
+                    } else {
+                        field.classList.remove('border-discord-red', 'bg-discord-red/5');
+                    }
+                }
+            });
+
+            const checkIcon = document.getElementById(`side-check-${currentStep}`);
+            if (checkIcon) {
+                if (isValid) checkIcon.classList.remove('hidden');
+                else checkIcon.classList.add('hidden');
+            }
+
+            return isValid;
+        }
+
+        // リアルタイム文字数カウンター & 保存トリガー
+        const textAreas = document.querySelectorAll('textarea');
+        textAreas.forEach(area => {
+            const id = area.id;
+            const counter = document.getElementById(`char-count-${id}`);
+            if (counter) {
+                area.addEventListener('input', () => {
+                    counter.innerText = area.value.length;
+                    saveDraft();
+                });
+            }
+        });
+
+        const allInputs = document.querySelectorAll('input, select');
+        allInputs.forEach(input => {
+            input.addEventListener('change', saveDraft);
+            if (input.tagName === 'INPUT') {
+                input.addEventListener('input', saveDraft);
+            }
+        });
+
+        // 自動保存 (LocalStorage)
+        let saveTimeout;
+        function saveDraft() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                const formData = {};
+                
+                const fields = ['discord_id', 'mc_id', 'user_status', 'active_hours', 'q_motive', 'q_impression', 'q_strength', 'q_experience', 'q_trouble', 'q_spam', 'q_newcomer', 'q_friend', 'q_neutral', 'q_ping', 'q_scenario_a', 'q_scenario_b', 'q_scenario_c'];
+                fields.forEach(f => {
+                    const el = document.getElementById(f);
+                    if (el) formData[f] = el.value;
+                });
+
+                const timeSlots = [];
+                document.querySelectorAll('input[name="time_slot"]:checked').forEach(cb => {
+                    timeSlots.push(cb.value);
+                });
+                formData['time_slots'] = timeSlots;
+                formData['webhook_url'] = document.getElementById('webhook-url-input').value;
+
+                localStorage.setItem('naraku_discord_draft', JSON.stringify(formData));
+
+                const indicator = document.getElementById('save-indicator');
+                indicator.classList.remove('opacity-0');
+                indicator.classList.add('opacity-100');
+                setTimeout(() => {
+                    indicator.classList.remove('opacity-100');
+                    indicator.classList.add('opacity-0');
+                }, 1500);
+
+            }, 700);
+        }
+
+        // ドラフトの復元
+        function loadDraft() {
+            const draft = localStorage.getItem('naraku_discord_draft');
+            if (draft) {
+                try {
+                    const data = JSON.parse(draft);
+                    Object.keys(data).forEach(key => {
+                        if (key === 'time_slots') {
+                            data[key].forEach(val => {
+                                const cb = document.querySelector(`input[name="time_slot"][value="${val}"]`);
+                                if (cb) cb.checked = true;
+                            });
+                        } else {
+                            const el = document.getElementById(key);
+                            if (el) {
+                                el.value = data[key];
+                                const counter = document.getElementById(`char-count-${key}`);
+                                if (counter) counter.innerText = data[key].length;
+                            }
+                        }
+                    });
+
+                    if (data['webhook_url']) {
+                        document.getElementById('webhook-url-input').value = data['webhook_url'];
+                    } else if (DEFAULT_WEBHOOK_URL) {
+                        document.getElementById('webhook-url-input').value = DEFAULT_WEBHOOK_URL;
+                    }
+
+                    for (let step = 1; step <= 5; step++) {
+                        let stepIsValid = true;
+                        const sec = document.getElementById(`step-section-${step}`);
+                        sec.querySelectorAll('[required]').forEach(field => {
+                            if (field.type === 'checkbox') {
+                                const checked = sec.querySelectorAll(`input[name="${field.name}"]:checked`);
+                                if (checked.length === 0) stepIsValid = false;
+                            } else {
+                                if (!field.value.trim()) stepIsValid = false;
+                            }
+                        });
+                        const icon = document.getElementById(`side-check-${step}`);
+                        if (icon && stepIsValid) icon.classList.remove('hidden');
+                    }
+
+                    showToast('入力途中のデータをクラウド（ローカル）から自動復元しました。', 'info');
+                } catch (e) {
+                    console.error("Draft load error", e);
+                }
+            } else if (DEFAULT_WEBHOOK_URL) {
+                document.getElementById('webhook-url-input').value = DEFAULT_WEBHOOK_URL;
+            }
+        }
+
+        // 下書きを白紙に戻す
+        function clearDraft() {
+            playSound('error');
+            const check = confirm('これまでに入力した内容はすべて消去されます。本当に入力し直しますか？');
+            if (check) {
+                localStorage.removeItem('naraku_discord_draft');
+                showToast('下書きデータを完全に消去しました。リロードします...', 'info');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            }
+        }
+
+        // マークダウンジェネレータ
+        function generateMarkdown() {
+            const getVal = (id) => document.getElementById(id)?.value?.trim() || "未記入";
+            
+            const selectedTimeSlots = [];
+            document.querySelectorAll('input[name="time_slot"]:checked').forEach(cb => {
+                selectedTimeSlots.push(cb.value);
+            });
+            const timeSlotsText = selectedTimeSlots.length > 0 ? selectedTimeSlots.join(', ') : "未選択";
+
+            const md = `# 🌌 奈落鯖 ヘルパー採用応募用紙 🌌
+
+## 👤 【基本情報】
+* **Discordユーザー名:** ${getVal('discord_id')}
+* **Minecraft ID (MCID):** ${getVal('mc_id')}
+* **現在の立場:** ${getVal('user_status')}
+* **平均稼働時間:** ${getVal('active_hours')} /日
+* **稼働可能時間帯:** ${timeSlotsText}
+
+---
+
+## 📂 【基本・志望動機系】
+### Q1. 奈落鯖のヘルパーになりたいと思った理由を教えてください。
+> ${getVal('q_motive').replace(/\n/g, '\n> ')}
+
+### Q2. 奈落鯖を今まで使ってみて、どんな印象を持ちましたか？（良い点・改善してほしい点も）
+> ${getVal('q_impression').replace(/\n/g, '\n> ')}
+
+### Q3. ヘルパーとして一番やりたいこと（または得意だと思うこと）は何ですか？
+> ${getVal('q_strength').replace(/\n/g, '\n> ')}
+
+---
+
+## 🛠️ 【経験・スキル系】
+### Q4. 今までにDiscordでスタッフ（モデレーター・ヘルパーなど）をやったことはありますか？
+> ${getVal('q_experience').replace(/\n/g, '\n> ')}
+
+### Q5. 過去にサーバーでトラブルや揉め事があったとき、どう対応しましたか？（具体例があれば）
+> ${getVal('q_trouble').replace(/\n/g, '\n> ')}
+
+### Q6. 荒らしやスパム、迷惑行為を見つけたらどうしますか？
+> ${getVal('q_spam').replace(/\n/g, '\n> ')}
+
+### Q7. 新規さんが入ってきたときに、どんな声かけをしますか？
+> ${getVal('q_newcomer').replace(/\n/g, '\n> ')}
+
+---
+
+## 🧠 【判断力・性格系】
+### Q8. 友達がルール違反をしていた場合、どうしますか？
+> ${getVal('q_friend').replace(/\n/g, '\n> ')}
+
+### Q9. 「ヘルパーは中立であるべき」についてどう思いますか？
+> ${getVal('q_neutral').replace(/\n/g, '\n> ')}
+
+### Q10. 忙しい時間帯（夜中など）にPingが来ても対応できますか？
+> ${getVal('q_ping').replace(/\n/g, '\n> ')}
+
+---
+
+## 🎮 【状況対応質問（ロールプレイング）】
+### 状況質問A：新規さんが「このサーバーつまらない」と連投して荒らし始めたらどうしますか？
+> ${getVal('q_scenario_a').replace(/\n/g, '\n> ')}
+
+### 状況質問B：メンバーが「◯◯が嫌がらせをしてくる」と相談に来ました。どう対応しますか？
+> ${getVal('q_scenario_b').replace(/\n/g, '\n> ')}
+
+### 状況質問C：他のヘルパーと意見が対立したとき、どうしますか？
+> ${getVal('q_scenario_c').replace(/\n/g, '\n> ')}
+
+---
+*Generated by 奈落鯖 Helper Application Portal (Discord UI Edition)*`;
+
+            const outputArea = document.getElementById('discord-output');
+            outputArea.value = md;
+            
+            const charCount = md.length;
+            const statusLabel = document.getElementById('markdown-char-status');
+            
+            if (charCount > 1900) {
+                statusLabel.innerHTML = `<span class="text-discord-red"><i class="fa-solid fa-triangle-exclamation"></i> 合計: ${charCount}文字 / Discord文字数制限に近づいています</span>`;
+            } else {
+                statusLabel.innerHTML = `<span class="text-discord-green">合計: ${charCount}文字 (Discord送信可能サイズ)</span>`;
+            }
+        }
+
+        // コピー処理
+        function copyToClipboard() {
+            const outputArea = document.getElementById('discord-output');
+            outputArea.select();
+            outputArea.setSelectionRange(0, 99999);
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    playSound('success');
+                    showToast('応募用マークダウンテキストをクリップボードにコピーしました！Discordにそのまま貼り付けてください。', 'success');
+                } else {
+                    throw new Error('Copy Error');
+                }
+            } catch (err) {
+                playSound('error');
+                showToast('コピーに失敗しました。お手数ですが枠内の文字を手動で選択してコピーしてください。', 'error');
+            }
+        }
+
+        // Webhookアコーディオン
+        function toggleWebhookConfig() {
+            playSound('click');
+            const body = document.getElementById('webhook-config-body');
+            const caret = document.getElementById('webhook-caret');
+            if (body.classList.contains('hidden')) {
+                body.classList.remove('hidden');
+                caret.className = "fa-solid fa-chevron-up text-discord-textMuted";
+            } else {
+                body.classList.add('hidden');
+                caret.className = "fa-solid fa-chevron-down text-discord-textMuted";
+            }
+        }
+
+        // Webhookテスト
+        function testWebhook() {
+            const url = document.getElementById('webhook-url-input').value.trim();
+            if (!url) {
+                playSound('error');
+                showToast('Webhook URLが未入力です。', 'error');
+                return;
+            }
+            playSound('click');
+
+            const payload = {
+                username: "奈落鯖 採用システム (接続テスト)",
+                content: "🧪 **Webhookへの接続試験に成功しました！** フォームデータを正常に読み込み可能です。"
+            };
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (res.ok) {
+                    playSound('success');
+                    showToast('テストデータの送信に成功しました。Discordログを確認してください。', 'success');
+                } else {
+                    throw new Error();
+                }
+            })
+            .catch(() => {
+                playSound('error');
+                showToast('Webhookの接続試験に失敗しました。URLが正しいかご確認ください。', 'error');
+            });
+        }
+
+        // 本送信処理
+        function submitToDiscord() {
+            const url = document.getElementById('webhook-url-input').value.trim();
+            if (!url) {
+                playSound('error');
+                showToast('Webhook URLが設定されていません。上の詳細パネルを展開してURLを入力してください。', 'error');
+                toggleWebhookConfig();
+                return;
+            }
+
+            const btn = document.getElementById('submit-button');
+            const txt = document.getElementById('submit-text');
+            
+            btn.disabled = true;
+            txt.innerText = "送信中...";
+            playSound('click');
+
+            const getVal = (id) => document.getElementById(id)?.value?.trim() || "未記入";
+            
+            const selectedTimeSlots = [];
+            document.querySelectorAll('input[name="time_slot"]:checked').forEach(cb => {
+                selectedTimeSlots.push(cb.value);
+            });
+            const timeSlotsText = selectedTimeSlots.length > 0 ? selectedTimeSlots.join(', ') : "未選択";
+
+            // Embedは使用せず、マークダウンテキストのみを送信する
+            const textPayload = {
+                username: "奈落鯖 応募通知システム",
+                content: `📑 **${getVal('discord_id')} さんの面接応募シート**:\n\n` + document.getElementById('discord-output').value.substring(0, 1900)
+            };
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(textPayload)
+            })
+            .then(res => {
+                if (res.ok) {
+                    playSound('success');
+                    showToast('Discordチャンネルへ応募データを正常に送信しました！面接結果をお待ちください。', 'success');
+                    txt.innerText = "送信完了！";
+                    btn.classList.remove('bg-discord-green', 'hover:bg-discord-greenHover');
+                    btn.classList.add('bg-discord-accent');
+                } else {
+                    throw new Error();
+                }
+            })
+            .catch(() => {
+                playSound('error');
+                showToast('Webhookへのデータ送信中に不具合が起こりました。お手数ですがデータを手動でコピーして提出してください。', 'error');
+                txt.innerText = "再送信を試みる";
+                btn.disabled = false;
+            });
+        }
+
+        // トースト通知
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-[#1e1f22] border-discord-border text-discord-textNormal';
+            let iconClass = 'fa-solid fa-bell text-discord-brand';
+            
+            if (type === 'success') {
+                bgClass = 'bg-[#1a3a2a] border-[#248046]/50 text-[#dbdee1]';
+                iconClass = 'fa-solid fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                bgClass = 'bg-[#3d1b1f] border-discord-red/50 text-[#dbdee1]';
+                iconClass = 'fa-solid fa-triangle-exclamation text-discord-red';
+            } else if (type === 'info') {
+                bgClass = 'bg-[#1e1f22] border-[#5865F2]/40 text-[#dbdee1]';
+                iconClass = 'fa-solid fa-circle-info text-sky-400';
+            }
+
+            toast.className = `p-3.5 rounded border flex items-start gap-3 shadow-lg transform translate-y-3 opacity-0 transition-all duration-200 pointer-events-auto ${bgClass}`;
+            toast.innerHTML = `
+                <i class="${iconClass} mt-0.5 text-base flex-shrink-0"></i>
+                <div class="text-xs font-medium leading-relaxed">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-3', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-[-5px]', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 200);
+            }, 4500);
+        }
+
+        // 読み込み時初期化
+        window.onload = function() {
+            initParticles();
+            animate();
+            loadDraft();
+        }
+    </script>
+</body>
+</html>

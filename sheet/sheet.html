@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>奈落鯖 ヘルパー採用評価シート</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Discord-like colors
+                        discord: {
+                            bg: '#313338',
+                            sidebar: '#2b2d31',
+                            card: '#2b2d31',
+                            cardHover: '#3f4147',
+                            text: '#dbdee1',
+                            muted: '#949ba4',
+                            primary: '#5865F2',
+                            primaryHover: '#4752C4',
+                            success: '#23a559',
+                            warning: '#f0b232',
+                            danger: '#da373c',
+                            inputBg: '#1e1f22',
+                            border: '#1e1f22'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #313338;
+            color: #dbdee1;
+        }
+        
+        /* Custom Scrollbar for Discord feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2b2d31; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1a1b1e; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #111214; 
+        }
+
+        /* Input styling overrides */
+        input[type="text"], input[type="number"], textarea, select {
+            background-color: #1e1f22;
+            color: #dbdee1;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #5865F2;
+        }
+        
+        /* Disable number input arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        
+        .score-button {
+            transition: all 0.2s ease;
+        }
+        .score-button.selected {
+            background-color: #5865F2;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4 sm:px-6 lg:px-8 selection:bg-discord-primary selection:text-white">
+
+    <div class="w-full max-w-4xl bg-discord-card rounded-xl shadow-lg border border-discord-border overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-[#1e1f22] p-6 border-b border-discord-bg flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <!-- Fake Server Icon -->
+                <div class="w-12 h-12 rounded-2xl bg-discord-primary flex items-center justify-center text-xl font-bold text-white shadow-md">
+                    奈落
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-white">ヘルパー採用 評価シート</h1>
+                    <p class="text-discord-muted text-sm mt-1">奈落鯖 スタッフ選考用</p>
+                </div>
+            </div>
+            
+            <!-- Export/Reset Buttons -->
+            <div class="flex space-x-3">
+                <button onclick="resetForm()" class="px-4 py-2 bg-discord-bg hover:bg-gray-600 text-white rounded-md text-sm font-medium transition-colors">
+                    リセット
+                </button>
+                <button onclick="exportData()" class="px-4 py-2 bg-discord-primary hover:bg-discord-primaryHover text-white rounded-md text-sm font-medium transition-colors flex items-center shadow-md">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    結果をコピー
+                </button>
+            </div>
+        </div>
+
+        <div class="p-6 sm:p-8">
+            
+            <!-- Applicant Info -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-discord-muted uppercase tracking-wide">面接対象者</label>
+                    <input type="text" id="applicant-name" placeholder="ユーザー名を入力" class="w-full px-4 py-2.5 rounded-md text-sm">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-discord-muted uppercase tracking-wide">面接日</label>
+                    <input type="date" id="interview-date" class="w-full px-4 py-2.5 rounded-md text-sm bg-discord-inputBg text-discord-text border-none focus:ring-2 focus:ring-discord-primary" style="color-scheme: dark;">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-discord-muted uppercase tracking-wide">評価者</label>
+                    <input type="text" id="evaluator-name" placeholder="評価者名を入力" class="w-full px-4 py-2.5 rounded-md text-sm">
+                </div>
+            </div>
+
+            <!-- Criteria Legend -->
+            <div class="bg-[#1e1f22] rounded-lg p-4 mb-8 border border-discord-bg flex flex-col sm:flex-row justify-between items-center text-sm">
+                <div class="font-bold text-white mb-2 sm:mb-0 mr-4">5段階評価基準</div>
+                <div class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm">
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-discord-success mr-1.5"></span> 5: 非常に優れている</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-[#a3d65c] mr-1.5"></span> 4: 良い</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-[#f0b232] mr-1.5"></span> 3: 普通</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-[#f47c36] mr-1.5"></span> 2: やや不足</span>
+                    <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-discord-danger mr-1.5"></span> 1: 明らかに不足</span>
+                </div>
+            </div>
+
+            <!-- Evaluation Table -->
+            <div class="overflow-x-auto rounded-lg border border-[#1e1f22] mb-8">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#1e1f22] text-xs uppercase tracking-wider text-discord-muted border-b border-discord-bg">
+                            <th class="px-4 py-3 font-semibold w-1/3">評価項目</th>
+                            <th class="px-4 py-3 font-semibold text-center w-16">配点</th>
+                            <th class="px-4 py-3 font-semibold text-center w-48">スコア (1-5)</th>
+                            <th class="px-4 py-3 font-semibold w-16 text-center">得点</th>
+                            <th class="px-4 py-3 font-semibold">コメント</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evaluation-body" class="text-sm divide-y divide-[#1e1f22]">
+                        <!-- Rows will be generated by JS -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-[#1e1f22] border-t-2 border-discord-primary/50">
+                            <td colspan="3" class="px-4 py-4 text-right font-bold text-white">合計点</td>
+                            <td class="px-4 py-4 text-center">
+                                <span id="total-score" class="text-xl font-bold text-discord-primary">0</span>
+                                <span class="text-discord-muted text-xs">/100</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-4">
+                
+                <!-- Final Result -->
+                <div>
+                    <h3 class="text-xs font-bold text-discord-muted uppercase tracking-wide mb-3">総合評価</h3>
+                    <div id="final-result-card" class="bg-[#1e1f22] rounded-lg p-6 border-l-4 border-gray-500 flex flex-col items-center justify-center h-32 transition-colors duration-300">
+                        <div class="text-sm text-discord-muted mb-1">判定結果</div>
+                        <div id="final-result-text" class="text-2xl font-bold text-gray-400">未判定</div>
+                        <div id="final-result-desc" class="text-xs mt-2 text-gray-500">スコアを入力してください</div>
+                    </div>
+
+                    <div class="mt-4 space-y-2 text-xs text-discord-muted">
+                        <div class="flex justify-between items-center p-2 rounded bg-[#1e1f22]/50">
+                            <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-discord-success mr-2"></span> 採用推奨</span>
+                            <span class="font-mono">75点以上</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded bg-[#1e1f22]/50">
+                            <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-discord-warning mr-2"></span> 保留・再面接</span>
+                            <span class="font-mono">55〜74点</span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded bg-[#1e1f22]/50">
+                            <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-discord-danger mr-2"></span> 不採用</span>
+                            <span class="font-mono">54点以下</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluator Comments -->
+                <div class="flex flex-col">
+                    <h3 class="text-xs font-bold text-discord-muted uppercase tracking-wide mb-3">評価者コメント (自由記入)</h3>
+                    <textarea id="overall-comment" class="w-full flex-grow p-4 rounded-lg text-sm resize-none min-h-[160px]" placeholder="面接全体の所感、特筆すべき点、懸念点などを記入してください..."></textarea>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-discord-success text-white px-6 py-3 rounded-lg shadow-lg flex items-center text-sm font-medium z-50">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span>コピーしました！</span>
+    </div>
+
+    <script>
+        // Configuration data for evaluation criteria
+        const criteriaList = [
+            { id: 1, title: '志望動機・やる気', weight: 15, desc: 'なぜスタッフになりたいか、意欲が感じられるか' },
+            { id: 2, title: 'サーバーへの理解度', weight: 10, desc: 'ルールや雰囲気を理解し、普段から参加しているか' },
+            { id: 3, title: '過去のスタッフ経験', weight: 10, desc: '他サーバーでの経験、またはそれに準ずる経験' },
+            { id: 4, title: 'トラブル対応力', weight: 15, desc: '荒らし対応など、冷静かつ適切な対応ができそうか' },
+            { id: 5, title: '判断力・中立性', weight: 15, desc: '感情的にならず、ルールに基づいた公平な判断ができるか' },
+            { id: 6, title: 'コミュニケーション力', weight: 10, desc: '他スタッフやユーザーと円滑な意思疎通ができるか' },
+            { id: 7, title: '活動可能時間・熱意', weight: 10, desc: 'どの程度ログインできるか、長期的に活動できそうか' },
+            { id: 8, title: '全体的な印象・人柄', weight: 15, desc: '鯖の雰囲気に合っているか、一緒に働きたいと思えるか' }
+        ];
+
+        // State to store current scores and comments
+        let scores = {};
+        
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set today's date as default
+            document.getElementById('interview-date').valueAsDate = new Date();
+            
+            renderTable();
+        });
+
+        function renderTable() {
+            const tbody = document.getElementById('evaluation-body');
+            tbody.innerHTML = '';
+
+            criteriaList.forEach(item => {
+                // Initialize score state
+                scores[item.id] = { val: 0, comment: '' };
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#2e3035] transition-colors';
+                
+                tr.innerHTML = `
+                    <td class="px-4 py-4">
+                        <div class="font-medium text-white">${item.id}. ${item.title}</div>
+                        <div class="text-xs text-discord-muted mt-1">${item.desc}</div>
+                    </td>
+                    <td class="px-4 py-4 text-center font-mono text-discord-muted">${item.weight}</td>
+                    <td class="px-4 py-4">
+                        <div class="flex justify-center space-x-1 sm:space-x-2">
+                            ${[1, 2, 3, 4, 5].map(score => `
+                                <button type="button" 
+                                        onclick="setScore(${item.id}, ${score})"
+                                        id="btn-${item.id}-${score}"
+                                        class="score-button w-8 h-8 rounded bg-discord-inputBg text-discord-muted hover:bg-gray-600 flex items-center justify-center text-sm font-medium">
+                                    ${score}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </td>
+                    <td class="px-4 py-4 text-center font-bold text-white w-16">
+                        <span id="calculated-${item.id}">0</span>
+                    </td>
+                    <td class="px-4 py-4">
+                        <input type="text" 
+                               onchange="updateComment(${item.id}, this.value)"
+                               placeholder="メモ..." 
+                               class="w-full px-3 py-1.5 rounded text-sm bg-discord-inputBg focus:bg-[#2b2d31]">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function setScore(criteriaId, scoreValue) {
+            // Update state
+            scores[criteriaId].val = scoreValue;
+
+            // Update UI for buttons
+            for (let i = 1; i <= 5; i++) {
+                const btn = document.getElementById(`btn-${criteriaId}-${i}`);
+                if (i === scoreValue) {
+                    btn.classList.add('selected');
+                    // Add color based on score
+                    btn.style.backgroundColor = getScoreColor(scoreValue);
+                } else {
+                    btn.classList.remove('selected');
+                    btn.style.backgroundColor = '';
+                }
+            }
+
+            // Calculate and update specific row score
+            const item = criteriaList.find(c => c.id === criteriaId);
+            // Example calculation: (score / 5) * weight
+            const calculatedScore = (scoreValue / 5) * item.weight;
+            document.getElementById(`calculated-${criteriaId}`).innerText = calculatedScore;
+
+            calculateTotal();
+        }
+
+        function updateComment(criteriaId, comment) {
+            scores[criteriaId].comment = comment;
+        }
+
+        function getScoreColor(score) {
+            switch(score) {
+                case 5: return '#23a559'; // Success
+                case 4: return '#a3d65c';
+                case 3: return '#f0b232'; // Warning
+                case 2: return '#f47c36';
+                case 1: return '#da373c'; // Danger
+                default: return '#5865F2';
+            }
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            let allScored = true;
+
+            criteriaList.forEach(item => {
+                const val = scores[item.id].val;
+                if (val === 0) {
+                    allScored = false;
+                } else {
+                    total += (val / 5) * item.weight;
+                }
+            });
+
+            // Ensure total is an integer for display
+            total = Math.round(total);
+            
+            // Update UI
+            const scoreEl = document.getElementById('total-score');
+            scoreEl.innerText = total;
+
+            // Animation effect
+            scoreEl.classList.remove('text-discord-primary');
+            scoreEl.classList.add('text-white', 'scale-110');
+            setTimeout(() => {
+                scoreEl.classList.remove('text-white', 'scale-110');
+                scoreEl.classList.add('text-discord-primary');
+            }, 200);
+
+            updateResult(total, allScored);
+        }
+
+        function updateResult(total, allScored) {
+            const card = document.getElementById('final-result-card');
+            const text = document.getElementById('final-result-text');
+            const desc = document.getElementById('final-result-desc');
+
+            if (!allScored) {
+                card.className = 'bg-[#1e1f22] rounded-lg p-6 border-l-4 border-gray-500 flex flex-col items-center justify-center h-32 transition-colors duration-300';
+                text.className = 'text-2xl font-bold text-gray-400';
+                text.innerText = '未判定';
+                desc.innerText = 'すべての項目を評価してください';
+                return;
+            }
+
+            if (total >= 75) {
+                // 採用推奨
+                card.className = 'bg-discord-success/10 rounded-lg p-6 border-l-4 border-discord-success flex flex-col items-center justify-center h-32 transition-colors duration-300';
+                text.className = 'text-2xl font-bold text-discord-success';
+                text.innerText = '採用推奨';
+                desc.innerText = '基準を満たしています';
+            } else if (total >= 55) {
+                // 保留
+                card.className = 'bg-discord-warning/10 rounded-lg p-6 border-l-4 border-discord-warning flex flex-col items-center justify-center h-32 transition-colors duration-300';
+                text.className = 'text-2xl font-bold text-discord-warning';
+                text.innerText = '保留・再面接';
+                desc.innerText = '他のスタッフと協議を推奨します';
+            } else {
+                // 不採用
+                card.className = 'bg-discord-danger/10 rounded-lg p-6 border-l-4 border-discord-danger flex flex-col items-center justify-center h-32 transition-colors duration-300';
+                text.className = 'text-2xl font-bold text-discord-danger';
+                text.innerText = '不採用';
+                desc.innerText = '基準に達していません';
+            }
+        }
+
+        function resetForm() {
+            if(confirm('入力内容をすべてリセットしますか？')) {
+                document.getElementById('applicant-name').value = '';
+                document.getElementById('evaluator-name').value = '';
+                document.getElementById('overall-comment').value = '';
+                
+                renderTable(); // This resets scores state and rebuilds table
+                calculateTotal(); // Updates result section back to '未判定'
+            }
+        }
+
+        function exportData() {
+            const applicant = document.getElementById('applicant-name').value || '未入力';
+            const date = document.getElementById('interview-date').value || '未入力';
+            const evaluator = document.getElementById('evaluator-name').value || '未入力';
+            const totalScore = document.getElementById('total-score').innerText;
+            const overallResult = document.getElementById('final-result-text').innerText;
+            const overallComment = document.getElementById('overall-comment').value || 'なし';
+
+            let output = `【奈落鯖 ヘルパー採用 評価シート】\n`;
+            output += `面接対象者：${applicant}\n`;
+            output += `面接日：${date}\n`;
+            output += `評価者：${evaluator}\n\n`;
+            
+            output += `=== 評価詳細 ===\n`;
+            criteriaList.forEach(item => {
+                const s = scores[item.id];
+                const scoreText = s.val > 0 ? `${s.val}/5` : '未評価';
+                const calcScore = s.val > 0 ? (s.val / 5) * item.weight : 0;
+                const comment = s.comment ? ` - ${s.comment}` : '';
+                output += `${item.id}. ${item.title}: ${scoreText} (得点: ${calcScore}/${item.weight})${comment}\n`;
+            });
+
+            output += `\n=== 総合評価 ===\n`;
+            output += `合計点：${totalScore} / 100\n`;
+            output += `判定結果：${overallResult}\n\n`;
+            
+            output += `=== 評価者コメント ===\n`;
+            output += `${overallComment}\n`;
+
+            // Copy to clipboard
+            navigator.clipboard.writeText(output).then(() => {
+                showToast();
+            }).catch(err => {
+                // Fallback for older browsers or iframe restrictions
+                const textArea = document.createElement("textarea");
+                textArea.value = output;
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast();
+                } catch (err) {
+                    alert('コピーに失敗しました。');
+                }
+                document.body.removeChild(textArea);
+            });
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

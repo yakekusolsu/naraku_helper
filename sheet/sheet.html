@@ -189,11 +189,11 @@
                     <div class="mt-4 space-y-2 text-xs text-discord-muted">
                         <div class="flex justify-between items-center p-2 rounded bg-[#1e1f22]/50">
                             <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-discord-success mr-2"></span> 採用推奨</span>
-                            <span class="font-mono">75点以上</span>
+                            <span class="font-mono">70点以上</span>
                         </div>
                         <div class="flex justify-between items-center p-2 rounded bg-[#1e1f22]/50">
                             <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-discord-warning mr-2"></span> 保留・再面接</span>
-                            <span class="font-mono">55〜74点</span>
+                            <span class="font-mono">55〜69点</span>
                         </div>
                         <div class="flex justify-between items-center p-2 rounded bg-[#1e1f22]/50">
                             <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-discord-danger mr-2"></span> 不採用</span>
@@ -370,7 +370,7 @@
                 return;
             }
 
-            if (total >= 75) {
+            if (total >= 70) {
                 // 採用推奨
                 card.className = 'bg-discord-success/10 rounded-lg p-6 border-l-4 border-discord-success flex flex-col items-center justify-center h-32 transition-colors duration-300';
                 text.className = 'text-2xl font-bold text-discord-success';
